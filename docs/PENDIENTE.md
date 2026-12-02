@@ -6,7 +6,6 @@
 
 | Desde | Qué | Dónde se pone |
 | --- | --- | --- |
-| 2026-12-02 | Motivo de cada parte en el registro: falta la lista de motivos | CarlosFB · `seguimiento.Salida`, ventana del parte y `registro.py` (ADR-024) |
 | 2026-12-02 | Margen real de 35 mm en el A4 (`imprimir_documento` añade 2 cm): corregir con hoja impresa de prueba | `impresion.py` · hoja A4 impresa de prueba |
 | 2026-12-02 | Título del historial impreso diminuto (`<h2>` en `informe_html`): confirmar con hoja impresa y corregir | `seguimiento.informe_html` · hoja A4 impresa de prueba |
 | 2026-11-06 | Buzón propio de Partes en el servidor de correo, con respuesta automática que remita a las tres jefaturas; después, remitente, contraseña y servidor IMAP en cada equipo (ADR-020) | Servidor de correo · Ajustes → Correo |

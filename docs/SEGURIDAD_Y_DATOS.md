@@ -18,7 +18,7 @@ La lista exacta de columnas leídas está en `src/partes_salida/importar_excel.p
 | --- | --- | --- |
 | Padrón | `alumnado.bin` en la carpeta de datos del usuario | AES-256-GCM |
 | Fotos | `fotos/<HMAC del id>.bin` | AES-256-GCM; el nombre no identifica a nadie |
-| Historial de salidas (con los identificadores de sus correos y las direcciones que rebotan), partes recurrentes, patria potestad exclusiva, autorización para salir solo y correos corregidos o añadidos a mano (con el de Educamos al lado) | `seguimiento.bin` | AES-256-GCM |
+| Historial de salidas (con el nombre y el grupo del alumno al emitir cada parte, los identificadores de sus correos y las direcciones que rebotan), partes recurrentes, patria potestad exclusiva, autorización para salir solo y correos corregidos o añadidos a mano (con el de Educamos al lado) | `seguimiento.bin` | AES-256-GCM |
 | Clave de datos, clave de firma, contraseña SMTP | Llavero del sistema (Llavero de macOS, Administrador de credenciales de Windows), servicio `PartesSalida` | La del sistema y la sesión del usuario |
 | Ajustes e imágenes | `ajustes.json`, `imagenes/` | Sin datos personales |
 | Registro | `logs/` | Sin nombres, correos ni teléfonos |
@@ -52,4 +52,4 @@ La app del vigilante es una web estática en GitHub Pages: el QR se lee y se ver
 
 ## 6. Derechos y conservación
 
-Los datos son una copia operativa de Educamos: se sustituyen en cada importación y se borran con «Vaciar todos los datos del alumnado» o desinstalando y borrando la carpeta de datos. El historial de salidas (fecha y hora, entrega, a quién se avisó y si el correo salió; nunca direcciones ni teléfonos) y los partes recurrentes viven mientras el alumno siga en el Excel: al importar uno nuevo se borra lo de las bajas. Se vacían por alumno, para todos o con el resto de datos (ADR-012). El historial impreso lleva el aviso de documento interno con datos personales.
+Los datos son una copia operativa de Educamos: se sustituyen en cada importación y se borran con «Vaciar todos los datos del alumnado» o desinstalando y borrando la carpeta de datos. El historial de salidas (fecha y hora, entrega, a quién se avisó, si el correo salió y el nombre y el grupo del alumno en ese momento; nunca direcciones ni teléfonos) y los partes recurrentes viven mientras el alumno siga en el Excel. Al importar uno nuevo, de las bajas se borra al momento todo menos sus partes, que se conservan para el registro de partes hasta el fin de curso (31 de agosto) de la fecha de su salida; después se borran, al importar o al abrir la app (ADR-024). Se vacían por alumno, para todos o con el resto de datos, también los de las bajas (ADR-012). El historial y el registro impresos llevan el aviso de documento interno con datos personales.

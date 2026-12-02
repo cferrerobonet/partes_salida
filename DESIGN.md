@@ -74,7 +74,7 @@ Las tres familias (OFL) van dentro de la app: `src/partes_salida/recursos/fuente
 - Centro: foto 104×132 · nombre en dos líneas · etiquetas etapa y curso · NIA y edad · caja «Contactos» (familiar, teléfono, Copiar y casilla de aviso, y, con dos familiares, debajo del aviso, la casilla «Patria potestad exclusiva»: el otro sale en gris y con su aviso bloqueado; el alumno siempre, con su móvil si lo tiene y su correo debajo; teléfono de emergencia). Tras cada correo, «Ha rebotado» (ámbar) si un parte a esa dirección ha vuelto, «Corregido aquí» (etiqueta gris) si se cambió en este equipo, y a la derecha el botón pequeño «Corregir» o «Añadir».
 - Derecha: «FECHA Y HORA DE SALIDA» · fecha con calendario desplegable + «Hoy» · hora + «Ahora» · aviso de hora pasada o de parte para otro día (en ámbar) · ESO y Grado Básico: «SALE DEL CENTRO» con dos chips «Acompañado» / «Solo» (en femenino si es alumna; Grado Básico, «Solo» de serie) y, en ESO, si «Solo» no tiene autorización, el aviso en ámbar con «Autorizar» · vista previa con sombra (máx. 320 px de alto) · hueco flexible · «ENTREGA DEL PARTE» con dos chips «En papel» / «Por correo al alumno» y el correo del alumno debajo · «Imprimir parte ⌘P» o «Enviar parte ⌘P» (verde, 18 px) · resumen.
 - Centro, bajo «Contactos»: caja de seguimiento con las filas «Historial» (n salidas · última), «Parte recurrente» (días y horas · entrega) y, en ESO, «Salir solo» («Autorizado por la familia hasta el 31/08/aaaa» o «Sin autorización de la familia»), cada una con su botón pequeño.
-- Barra superior: «Partes recurrentes · N hoy» a la izquierda del aviso de actualización; verde (`primario`) mientras quede alguno por emitir hoy, blanco si no; oculto si no hay recurrentes.
+- Barra superior: «Partes recurrentes · N hoy» a la izquierda del aviso de actualización; verde (`primario`) mientras quede alguno por emitir hoy, blanco si no; oculto si no hay recurrentes. A su derecha, «Registro» (pequeño, blanco), visible con datos importados.
 - Ajustes: 980 × 640, menú lateral de 220 px, filas «etiqueta (190 px) | control» con ayuda en gris debajo.
 
 ## Ventanas de seguimiento
@@ -82,6 +82,7 @@ Las tres familias (OFL) van dentro de la app: `src/partes_salida/recursos/fuente
 - **Historial** (900 × 580): nombre en Barlow Condensed 22 px, curso y recuento, `TablaPaginada` y abajo «Vaciar historial…» (peligro) a la izquierda, «Imprimir…» y «Cerrar» (verde) a la derecha.
 - **Parte recurrente**: rejilla de la semana en una caja: cinco chips de día (marcado = verde) y debajo la hora de cada uno en Barlow Condensed 22 px (desactivada si el día no está marcado); «Misma hora para todos los días marcados»; motivo; entrega con los mismos chips que la ventana; casilla de aviso a la familia; «Quitar parte recurrente» (peligro) · «Cancelar» · «Guardar» (verde).
 - **Partes recurrentes** (940 × 600): pestañas «Hoy · N pendientes» (fecha en etiqueta, tabla con casilla, hora en negrita, alumno, curso, entrega, familia y estado; botón grande verde «Imprimir N (uno por hoja) y enviar M por correo») y «Todos · N» (`TablaPaginada` con editar y quitar).
+- **Registro de partes** (1120 × 760, mínimo 980 × 620): título «Registro de partes» en Barlow Condensed 22 px y, a la derecha, los chips de periodo «Hoy» · «Esta semana» · «Este mes» · «Entre fechas» (el elegido, verde). Debajo, ◀ ▶ (40 px) y el título del periodo en Barlow Condensed 19 px; con «Entre fechas», «Desde» y «Hasta» a la derecha, sin cambiar la altura de la fila. Cuatro tarjetas de resumen (`rol="dato"`, 128 px de alto): «Total del periodo» (o «Total con los filtros») con la cifra en Barlow Condensed 40 px, el detalle en pequeño y los rebotados en ámbar (`warn`); «Por día» (o «Por semana») con barras verdes (`accent`), la cifra encima (en todas si son 7 o menos; si no, en la mayor) y el día debajo en `muted`, y la descripción de cada barra al pasar el ratón; «Por grupo» y «Alumnos con más salidas», cuatro filas con la cifra en negrita a la derecha y «y N más». Fila de desplegables (etapa, grupo, entrega, recurrente, correo), `TablaPaginada` y abajo una nota en pequeño, «Imprimir…» y «Cerrar» (verde).
 - **Listados que crecen** (`ui/listado.py`): buscador con lupa, «Por página» 5/10/15/20/50 (10), «Limpiar filtros»; cabeceras ordenables con indicador; filas de 30 px; fila nueva con fondo `accent_soft` y negrita; pie «Mostrando 1–10 de N» y chips «« ‹ 1 2 3 4 5 › »» (los extremos se desactivan, no desaparecen; con una sola página no hay pie de páginas).
 
 ## Elevation & Shapes
@@ -94,7 +95,8 @@ Radios: 7–8 px campos y botones, 10 px cajas, 13 px chips, 12 px lienzos. Úni
 - **Estados vacíos**: «Empieza importando los datos» (con botón) y «Busca un alumno».
 - **Avisos**: banda flotante oscura abajo para confirmaciones (se va sola); diálogo solo para errores que exigen hacer algo (llamar a la familia).
 - **Zona de soltar**: icono, título, explicación y botón; acepta arrastrar archivos.
-- **Cifras**: tarjetas con número en Barlow Condensed (alumnos, con foto, por confirmar, sobrantes).
+- **Cifras**: tarjetas con número en Barlow Condensed (alumnos, con foto, por confirmar, sobrantes; en el registro, las tarjetas de resumen).
+- **Chips de periodo**: los mismos chips de etapa, en grupo exclusivo (uno elegido siempre), para escoger un periodo.
 
 ## Presentación y «Acerca de»
 

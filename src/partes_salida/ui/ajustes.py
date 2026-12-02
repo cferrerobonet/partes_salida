@@ -348,9 +348,10 @@ class DialogoAjustes(QDialog):
         self.boton_vaciar_historial.clicked.connect(self._vaciar_historiales)
         self.texto_historial = etiqueta("", "muted")
         ap.campo("Historial de salidas", _fila(self.boton_vaciar_historial, self.texto_historial),
-                 "Cada parte emitido queda en el historial de su alumno mientras siga en el Excel: al importar uno "
-                 "nuevo se conserva el de quien sigue y se borra el de quien ya no está. El de un solo alumno se "
-                 "vacía desde su ficha. Los partes recurrentes no se tocan.")
+                 "Cada parte emitido queda en el historial de su alumno. Al importar un Excel nuevo se conserva el "
+                 "de quien sigue; el de quien ya no está sigue en el registro de partes hasta el fin de curso "
+                 "(31 de agosto) y después se borra. El de un solo alumno se vacía desde su ficha. Los partes "
+                 "recurrentes no se tocan.")
         borrar = boton("Vaciar todos los datos del alumnado…", pequeno=True, peligro=True)
         borrar.clicked.connect(self._borrar_datos)
         ap.campo("Fin de curso", _fila(borrar),

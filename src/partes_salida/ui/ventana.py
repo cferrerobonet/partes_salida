@@ -66,6 +66,7 @@ from ..seguimiento import CORREO, PAPEL, Salida, fin_de_curso
 from . import estilo
 from .componentes import AvisoFlotante, FlujoLayout, boton, etiqueta, refrescar_estilo, separador_vertical
 from .envios import Envios, Lote
+from .registro import DialogoRegistro
 from .seguimiento import DialogoHistorial, DialogoRecurrente, DialogoRecurrentes, resumen_historial
 from .vuelta import Vuelta
 
@@ -643,6 +644,12 @@ class VentanaPrincipal(QMainWindow):
         self.boton_recurrentes.clicked.connect(self.abrir_recurrentes)
         self.boton_recurrentes.hide()
         fila.addWidget(self.boton_recurrentes)
+        # Registro de partes: los emitidos en este equipo por día, semana, mes o entre fechas.
+        self.boton_registro = boton("Registro", pequeno=True)
+        self.boton_registro.setToolTip("Registro de partes: los emitidos por día, semana, mes o entre fechas")
+        self.boton_registro.setAccessibleName("Registro de partes")
+        self.boton_registro.clicked.connect(self.abrir_registro)
+        fila.addWidget(self.boton_registro)
         fila.addSpacing(8)
         # Aviso de versión nueva: dorado y bien visible; abre el diálogo de actualizar.
         self.boton_actualizar = boton("", pequeno=True)
@@ -896,6 +903,7 @@ class VentanaPrincipal(QMainWindow):
         else:
             self.ficha.vacia(not self.ctx.hay_datos)
         self.buscador.setEnabled(self.ctx.hay_datos)
+        self.boton_registro.setVisible(self.ctx.hay_datos)
         self.avisos_cambiados()
         self.actualizar_recurrentes()
 
@@ -1158,7 +1166,7 @@ class VentanaPrincipal(QMainWindow):
                 quienes.append("alumna" if a.es_mujer else "alumno")
             registro = self.ctx.seguimiento.registrar(
                 a.id, Salida.nueva(e.datos.salida, e.entrega, quienes, e.recurrente, equipo, e.datos.expedido,
-                                   e.datos.compania)
+                                   e.datos.compania, nombre=a.nombre_listado, clase=a.clase)
             )
             if quienes:
                 mensajes = mensajes_del_parte(
@@ -1207,6 +1215,9 @@ class VentanaPrincipal(QMainWindow):
 
     def abrir_recurrentes(self) -> None:
         self._abrir(DialogoRecurrentes(self.ctx, self))
+
+    def abrir_registro(self) -> None:
+        self._abrir(DialogoRegistro(self.ctx, self))
 
     # Actualizaciones
     def actualizacion_disponible(self, version: str, url: str, notas: str) -> None:

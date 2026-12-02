@@ -149,6 +149,22 @@ def test_un_rebote_marca_el_historial_y_pide_llamar(qtbot, ventana, monkeypatch,
     assert "NEREA" in avisos[0] and madre.email.lower() in avisos[0] and f"Llamar: {madre.telefono}" in avisos[0]
 
 
+def test_el_rebote_de_una_baja_queda_rebotado_sin_aviso(ventana, monkeypatch, contexto):
+    from datetime import date, datetime, time
+
+    from partes_salida.seguimiento import PAPEL, Salida
+    from partes_salida.vuelta import Resultado
+
+    avisos = []
+    monkeypatch.setattr("partes_salida.ui.vuelta.QMessageBox.warning", lambda *a: avisos.append(a[2]))
+    baja = next(a for a in contexto.alumnos if a.nombre == "NEREA")
+    s = contexto.seguimiento.registrar(baja.id, Salida.nueva(datetime.combine(date.today(), time(12, 30)), PAPEL,
+                                                             ["madre"]))
+    contexto.nuevo_padron([a for a in contexto.alumnos if a.id != baja.id], "nuevo.xlsx")
+    ventana.vuelta._terminado(Resultado(rebotes=[(baja.id, s.id, [baja.tutores[0].email.lower()])]))
+    assert contexto.seguimiento.salidas(baja.id)[0].correo_texto == "Rebotado" and not avisos
+
+
 def test_sin_servidor_imap_no_se_revisa_el_buzon(ventana, contexto):
     contexto.gestor.poner(smtp_servidor="smtp.ejemplo.es", smtp_usuario="partes@ejemplo.es", imap_servidor="")
     ventana.vuelta.revisar()

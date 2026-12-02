@@ -2,6 +2,18 @@
 
 Formato [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [SemVer](https://semver.org/lang/es/). La entrada de cada versión es también la nota de su release en GitHub. Lo más reciente arriba.
 
+## [2.4.0] - 2026-12-02
+
+### Añadido
+
+- **Registro de partes.** Botón «Registro» en la barra: los partes emitidos en este equipo por día, semana, mes o entre fechas, con flechas para ir al periodo anterior o siguiente. Arriba, el total (con los alumnos, cuántos en papel y por correo, y los correos rebotados), las barras por día, los grupos y los alumnos con más salidas. Debajo, filtros de etapa, grupo, entrega, recurrente y estado del correo, y la tabla con buscador. Con filtros o búsqueda, el resumen pasa a «Total con los filtros». «Imprimir…» saca lo que se ve en A4, por la impresora o a PDF. Doble clic en un parte abre el historial de su alumno.
+- Cada parte guarda el nombre y el grupo del alumno al emitirlo.
+
+### Cambiado
+
+- **Los partes de las bajas se conservan hasta el fin de curso.** Al importar un Excel nuevo, de quien ya no está se borran al momento el parte recurrente, la patria potestad exclusiva, la autorización para salir solo y los correos corregidos, pero sus partes siguen en el registro, con su nombre y su grupo, hasta el 31 de agosto del curso de cada salida; después se borran solos. «Vaciar el historial» y «Vaciar todos los datos del alumnado» los borran también.
+- **No se puede volver a una versión anterior.** Una vez instalada esta versión, la 2.3.1 y anteriores no abren el historial que guarda.
+
 ## [2.3.1] - 2026-11-20
 
 ### Seguridad

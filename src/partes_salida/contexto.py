@@ -68,6 +68,8 @@ class Contexto(QObject):
             self.seguimiento = Seguimiento(self.almacen)
         avance("Preparando el buscador…", 70)
         self._poner(padron or Padron([]))
+        # Los partes de las bajas siguen en el registro hasta el fin de curso de su salida; después, fuera.
+        self.seguimiento.caducar_bajas(self.por_id)
 
     def _poner(self, padron: Padron) -> None:
         self.alumnos: list[Alumno] = padron.alumnos
@@ -102,8 +104,9 @@ class Contexto(QObject):
     def nuevo_padron(self, alumnos: list[Alumno], origen: str) -> int:
         padron = self.almacen.guardar_padron(alumnos, origen)
         borradas = self.almacen.limpiar_fotos([a.id for a in alumnos])
-        # El historial y los recurrentes de quien sigue se conservan; el de las bajas, no.
-        self.seguimiento.conservar_solo(a.id for a in alumnos)
+        # Lo de quien sigue se conserva; de las bajas, solo sus partes (registro) hasta el fin de curso,
+        # con el nombre y el grupo del padrón que se va (`self.por_id` aún es el viejo).
+        self.seguimiento.conservar_solo((a.id for a in alumnos), salientes=self.por_id)
         self._poner(padron)
         self.padron_cambiado.emit()
         self.seguimiento_cambiado.emit()

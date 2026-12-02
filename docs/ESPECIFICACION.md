@@ -45,7 +45,7 @@ Cada jefatura instala la app en su equipo y la configura a su manera (logos, sel
 
 - Excel de Educamos (`.xls` o `.xlsx`): sustituye el padrón entero. Columnas por cabecera; se leen solo las de `importar_excel.COLUMNAS`. Alumnos sin NIA se identifican por su ID de persona.
 - Fotos: uno o varios ZIP, con carpetas y subcarpetas; archivos `APELLIDOS, NOMBRE.png|jpg`. Se casan sin tildes ni mayúsculas; las casi iguales (≥ 88 % de parecido) se confirman en una ventana; las que no son de nadie se ignoran. Si un alumno sale dos veces, gana la foto más reciente del ZIP.
-- **Volver a importar**: un Excel nuevo sustituye a todo el alumnado (es el colegio entero) y borra las fotos, el historial y el parte recurrente de quien ya no está; los de quien sigue se conservan. Unas fotos nuevas sustituyen a las que ya tenía cada alumno y se añaden las que faltaban.
+- **Volver a importar**: un Excel nuevo sustituye a todo el alumnado (es el colegio entero) y borra las fotos, el parte recurrente y lo demás de quien ya no está; sus partes se quedan en el registro, con su nombre y su grupo, hasta el fin de curso (31 de agosto) de su salida (ADR-024). Lo de quien sigue se conserva. Unas fotos nuevas sustituyen a las que ya tenía cada alumno y se añaden las que faltaban.
 - **Después de importar**, la app ofrece enviar el Excel o los ZIP a la papelera (RGPD): los datos ya están cifrados en la app.
 - **Ayuda «?»** junto a cada importación: dónde se descarga el Excel en Educamos (Datos → Import/Export → Exportación de datos de los alumnos → Exportar) y cómo preparar el ZIP de fotos. Textos y capturas de Educamos en `ui/ayuda.py` y `recursos/ayuda_educamos_*.png`.
 - **Fin de curso**: «Vaciar todos los datos del alumnado» borra padrón, fotos, historial y partes recurrentes; ajustes, sello y firma se conservan.
@@ -87,6 +87,15 @@ En la ficha, «Historial» resume cuántas salidas tiene y la última; «Ver his
 
 **Criterios de aceptación**: un recurrente de una etapa oculta no sale ni se imprime; si la impresión se cancela no se apunta ni se envía nada; el fin de semana no hay partes.
 
+### CU-8 Registro de partes
+
+1. El botón **«Registro»** de la barra (con datos importados) abre los partes emitidos en este equipo de las etapas visibles. Abre en la semana de hoy; los chips «Hoy», «Esta semana», «Este mes» y «Entre fechas» (con «Desde» y «Hasta») cambian el periodo, y ◀ ▶ (Alt+← / Alt+→) pasan al anterior o al siguiente.
+2. Un parte cuenta el día de su salida. Tarjetas de resumen: total (con el número de alumnos y cuántos en papel y por correo, y los correos rebotados), barras por día (por semana si el periodo pasa de 31 días), por grupo y alumnos con más salidas.
+3. Filtros de etapa, grupo, entrega, recurrente y estado del correo, y la tabla de partes con buscador, páginas, «Limpiar filtros» (también quita los filtros) y cabeceras ordenables. Con algún filtro o búsqueda, la tarjeta dice «Total con los filtros» y el resumen y el A4 siguen a lo que se ve.
+4. «Imprimir…» saca lo que se ve en A4, por la impresora o a PDF. Doble clic en un parte abre el historial de su alumno; el de una baja sale con «(baja)» y el nombre y el grupo de cuando se emitió.
+
+**Criterios de aceptación**: el registro es de cada equipo, sin sincronizar; los partes de las bajas salen hasta el fin de curso de su salida; sin exportar a Excel (ADR-024).
+
 ## 4. Reglas de negocio
 
 | ID | Regla |
@@ -103,7 +112,7 @@ En la ficha, «Historial» resume cuántas salidas tiene y la última; «Ver his
 | RN-8b | Con el servidor IMAP escrito, cada 5 minutos con la app abierta: un correo rebotado deja el parte «Rebotado» en el historial y avisa con los teléfonos para llamar; un mensaje de una familia o de un alumno se reenvía a su jefatura (no las respuestas automáticas ni las direcciones que no están en el padrón) |
 | RN-9 | El correo del alumno sale de EMAIL ALUMNO o, si está vacía, de EMAILGOOGLE ALUMNO. Sin correo, solo papel |
 | RN-10 | Entrega en papel por defecto; por correo es una elección de jefatura en cada parte (o en la ficha del recurrente) |
-| RN-11 | El historial y el recurrente de un alumno existen mientras esté en el Excel importado |
+| RN-11 | El historial y el recurrente de un alumno existen mientras esté en el Excel importado; los partes de una baja siguen en el registro hasta el fin de curso de su salida (ADR-024) |
 | RN-12 | ESO y Grado Básico: cada parte dice si sale solo o acompañado. Va firmado en el QR (`PS2`), el parte impreso lleva «SALE SOLO» o «SALE SOLA» en negativo junto al QR (acompañado no imprime nada), el correo lo dice en la fila «Sale» y el historial anota «sale solo». Género según SEXO (ADR-021) |
 | RN-13 | ESO: la autorización de la familia para salir solo se marca en la ficha («Salir solo» → «Autorizar») y vale hasta el 31 de agosto siguiente. Los partes recurrentes la siguen; es de cada equipo, como la patria potestad exclusiva. Grado Básico sale solo de serie (también los recurrentes) y no lleva esa fila |
 | RN-14 | En «Contactos», «Corregir» (o «Añadir» si Educamos no trae ninguno) cambia el correo del alumno o de un familiar en este equipo; sale «Corregido aquí» con el de Educamos en la ayuda emergente y «Ha rebotado» junto a la dirección que ha devuelto un parte. Vale mientras Educamos siga trayendo la dirección de entonces (o ninguna); si trae otra, manda Educamos. Vacío o igual que en Educamos, vuelve el de Educamos (ADR-023) |

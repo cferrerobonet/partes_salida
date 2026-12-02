@@ -3,8 +3,8 @@
     QT_QPA_PLATFORM=offscreen ~/.venvs/partes-salida/bin/python scripts/capturas.py [carpeta]
 
 Monta una carpeta de datos temporal con el alumnado de `tests/ficticios.py`, abre
-la ventana principal y cada apartado de Ajustes y guarda un PNG de cada uno
-(por defecto en `docs/capturas/`). Nunca usa datos reales.
+la ventana principal, cada apartado de Ajustes y el registro de partes y guarda un
+PNG de cada uno (por defecto en `docs/capturas/`). Nunca usa datos reales.
 """
 
 from __future__ import annotations
@@ -127,6 +127,20 @@ def main() -> None:
         for _ in range(3):
             app.processEvents()
         dialogo.grab().save(str(destino / f"ajustes-{i + 1}-{sin_tildes(nombre.split()[0]).lower()}.png"))
+    dialogo.close()
+
+    # Registro de partes: una semana inventada (`ficticios.partes_de_muestra`) y las tres anteriores. Va al
+    # final para no cambiar las capturas de antes; se mira desde el viernes de esta semana.
+    from partes_salida.registro import MES
+    from partes_salida.ui.registro import DialogoRegistro
+
+    for id_alumno, s in ficticios.partes_de_muestra(ctx.alumnos, lunes):
+        ctx.seguimiento.registrar(id_alumno, s)
+    registro = DialogoRegistro(ctx, ventana, hoy=lunes + timedelta(days=4))
+    capturar(registro, "5-registro-semana.png", 1120, 760)
+    registro = DialogoRegistro(ctx, ventana, hoy=lunes + timedelta(days=4))
+    registro.elegir(MES)
+    capturar(registro, "5-registro-mes.png", 1120, 760)
     print(f"Capturas en {destino}")
 
 

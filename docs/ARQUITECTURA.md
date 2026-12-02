@@ -9,6 +9,7 @@ flowchart TB
   subgraph UI["Interfaz (src/partes_salida/ui)"]
     V[ventana.py<br>buscar · ficha · emitir] --- AJ[ajustes.py<br>8 apartados]
     SG[seguimiento.py<br>historial · recurrentes] --- L[listado.py · envios.py]
+    RG[registro.py<br>registro de partes]
     D[dialogos.py<br>fotos dudosas · actualización]
     C[componentes.py · estilo.py]
   end
@@ -21,13 +22,14 @@ flowchart TB
     IE[importar_excel.py] --- IF[importar_fotos.py]
     AL[almacen.py] --> CI[cifrado.py]
     SE[seguimiento.py] --> AL
+    RE[registro.py] --> SE
     F[firma.py] --- CO[correo.py] --- AJS[ajustes.py] --- ACT[actualizaciones.py]
     VU[vuelta.py] --> CO
   end
   UI --> APP --> DOM
 ```
 
-- **Dominio puro** (`modelo`, `busqueda`, `importar_*`, `cifrado`, `almacen`, `seguimiento`, `firma`, `correo`, `vuelta`, `ajustes`, `fechas`): sin Qt, probado con pytest sin pantalla.
+- **Dominio puro** (`modelo`, `busqueda`, `importar_*`, `cifrado`, `almacen`, `seguimiento`, `registro`, `firma`, `correo`, `vuelta`, `ajustes`, `fechas`): sin Qt, probado con pytest sin pantalla.
 - **`parte.py`** usa QtGui (QPainter) porque el mismo dibujo sirve para pantalla e impresora.
 - **`contexto.py`** reúne el estado compartido (ajustes, claves, padrón, buscador, historial y recurrentes, caché de miniaturas) y emite `padron_cambiado`, `ajustes_cambiados` y `seguimiento_cambiado`; la UI se suscribe.
 
@@ -42,7 +44,8 @@ flowchart TB
 | `importar_fotos.py` | ZIP en memoria → JPEG 360×480 → `Almacen`; emparejado exacto y parecido (RapidFuzz) | Progreso por callback |
 | `cifrado.py` | AES-256-GCM con clave en el llavero (`keyring`); secretos | Sin llavero: archivo local con aviso |
 | `almacen.py` | `alumnado.bin`, `seguimiento.bin` y `fotos/<hmac>.bin` cifrados; escritura atómica | `DatosIlegibles` si la clave cambió |
-| `seguimiento.py` | Historial de salidas (`Salida`) y partes recurrentes (`Recurrencia`) por alumno; partes del día por etapas visibles; poda de las bajas; informe A4 en HTML | Sin Qt |
+| `seguimiento.py` | Historial de salidas (`Salida`, con el nombre y el grupo del alumno al emitirla) y partes recurrentes (`Recurrencia`) por alumno; partes del día por etapas visibles; bajas: se quedan sus partes hasta el fin de curso (`conservar_solo`, `caducar_bajas`); informe A4 en HTML | Sin Qt |
+| `registro.py` | Registro de partes: vista sobre el historial de todos los alumnos por día, semana, mes o entre fechas (`Periodo`), filtros (`Filtro`), resumen (`resumir`) e informe A4 en HTML | Sin Qt; no guarda nada |
 | `busqueda.py` | Prefijos sin tildes en cualquier orden; si no hay, tolerancia a erratas | Filtros de etapa, clase y etapas visibles |
 | `firma.py` | Contenido del QR firmado Ed25519 y verificación; `URL_VIGILANTE` | Contrato con la app del vigilante |
 | `parte.py` | `dibujar_parte(painter, px_por_mm, …)`; `imagen_parte()` para la vista previa | Textos que se ajustan solos |
@@ -56,7 +59,8 @@ flowchart TB
 | `ui/estilo.py` | Tokens claro y oscuro, hoja de estilos, tipografías, iconos dibujados | Fuente de verdad visual |
 | `ui/ventana.py` | Ventana principal: lista con delegado, ficha con seguimiento, vista previa, entrega y `emitir_partes()` (uno o un lote) | |
 | `ui/seguimiento.py` | Diálogos de historial, parte recurrente (rejilla semanal) y partes recurrentes del día | |
-| `ui/listado.py` | `TablaPaginada`: buscador, páginas, orden y fila resaltada (patrón de Web Pedidos) | |
+| `ui/registro.py` | Ventana «Registro de partes»: chips de periodo y flechas, tarjetas de resumen, filtros, `TablaPaginada`, A4 e historial del alumno | |
+| `ui/listado.py` | `TablaPaginada`: buscador, páginas, orden y fila resaltada (patrón de Web Pedidos); filtros propios de la ventana que «Limpiar filtros» también quita | |
 | `ui/envios.py` | Envío de los correos de uno o varios partes en un hilo y su estado (con los Message-ID) en el historial | |
 | `ui/vuelta.py` | Revisión del buzón cada 5 minutos en una `Tarea`: rebotes al historial con aviso, recuento de reenvíos | Solo con servidor IMAP |
 | `ui/ajustes.py` | Ventana de Ajustes; importaciones en `Tarea` (QThread) | |
@@ -95,7 +99,7 @@ sequenceDiagram
 
 ### Importar
 
-`ZonaSoltar` → `Tarea(importar_excel | importar_fotos)` → `Contexto.nuevo_padron()` / `fotos_cambiadas()` → señales → la ventana recarga etapas, cursos, lista y recuento.
+`ZonaSoltar` → `Tarea(importar_excel | importar_fotos)` → `Contexto.nuevo_padron()` / `fotos_cambiadas()` → señales → la ventana recarga etapas, cursos, lista y recuento. `nuevo_padron` pasa a `Seguimiento.conservar_solo` el padrón que se va, para sellar el nombre y el grupo en los partes de las bajas; al abrir la app, `Contexto` llama a `caducar_bajas` (ADR-024).
 
 ## 4. Almacenamiento en el equipo
 
@@ -125,7 +129,7 @@ La interfaz nunca espera a la red ni al disco largo: importar, enviar correo y r
 | Un ajuste nuevo | campo en `ajustes.Ajustes` (con valor por defecto: los JSON antiguos siguen valiendo) + control en `ui/ajustes.py` |
 | Otra etapa | `modelo.ETAPAS`, `ORDEN_ETAPAS`, `ETAPA_CORTA` |
 | Cambiar el QR | `firma.py` + `vigilante/verificador.js` + `vigilante/ESPECIFICACION_QR.md` + `make vectores` + versión mayor |
-| Guardar otro dato de cada salida | campo en `seguimiento.Salida` (con valor por defecto: los archivos antiguos siguen valiendo) + `informe_html` + columna en `DialogoHistorial` |
+| Guardar otro dato de cada salida | campo en `seguimiento.Salida` (con valor por defecto: los archivos antiguos siguen valiendo; una versión anterior ya no abre los nuevos) + `informe_html` + columna en `DialogoHistorial` y, si va al registro, `registro.Fila`, `informe_registro_html` y columna en `DialogoRegistro` |
 
 ## 7. Pruebas
 

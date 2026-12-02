@@ -60,6 +60,7 @@ def texto_recuento(pagina: int, por_pagina: int, total: int, entidad: str) -> st
 class TablaPaginada(QWidget):
     elegida = pyqtSignal(object)  # fila elegida (o None)
     activada = pyqtSignal(object)  # doble clic o Intro
+    filtrada = pyqtSignal()  # han cambiado las filas que pasan el buscador (o su orden)
 
     def __init__(self, columnas: list[Columna], entidad: str, id_fila: Callable[[Any], str],
                  orden_inicial: tuple[int, bool] = (0, True), marcador: str = "Buscar"):
@@ -72,6 +73,8 @@ class TablaPaginada(QWidget):
         self._pagina = 1
         self._orden_col, self._orden_desc = orden_inicial
         self._resaltada: str | None = None
+        self._hay_filtros_propios: Callable[[], bool] = lambda: False
+        self._limpiar_propios: Callable[[], None] = lambda: None
 
         v = QVBoxLayout(self)
         v.setContentsMargins(0, 0, 0, 0)
@@ -142,10 +145,20 @@ class TablaPaginada(QWidget):
         i = inicio + fila
         return self._visibles[i] if fila >= 0 and i < len(self._visibles) else None
 
+    def visibles(self) -> list[Any]:
+        """Las filas que pasan el buscador, de todas las páginas y en el orden en que se ven."""
+        return list(self._visibles)
+
+    def con_filtros(self, hay: Callable[[], bool], limpiar: Callable[[], None]) -> None:
+        """Filtros de la ventana que no son el buscador (etapa, entrega…): «Limpiar filtros» también
+        los quita (`limpiar`) y se activa si hay alguno puesto (`hay`)."""
+        self._hay_filtros_propios, self._limpiar_propios = hay, limpiar
+
     def limpiar_filtros(self) -> None:
         self.buscador.blockSignals(True)
         self.buscador.clear()
         self.buscador.blockSignals(False)
+        self._limpiar_propios()
         self._filtrar()
 
     @property
@@ -178,6 +191,7 @@ class TablaPaginada(QWidget):
             if i is not None:
                 pagina = i // self._n() + 1
         self._ir(pagina)
+        self.filtrada.emit()
 
     def _ordenar_por(self, col: int) -> None:
         if col == self._orden_col:
@@ -205,7 +219,7 @@ class TablaPaginada(QWidget):
                 self.tabla.setItem(r, c, item)
         self.recuento.setText(texto_recuento(self._pagina, n, len(self._visibles), self._entidad))
         self._pie(paginas)
-        self.limpiar.setEnabled(bool(self.buscador.text()))
+        self.limpiar.setEnabled(bool(self.buscador.text()) or self._hay_filtros_propios())
         self.elegida.emit(None)
 
     def _pie(self, paginas: int) -> None:

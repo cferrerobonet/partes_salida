@@ -44,16 +44,94 @@ def test_historial_y_recurrentes_cifrados_y_persistentes(datos, seguimiento, alu
         Seguimiento(Almacen(datos, Cifrador(b"\1" * 32)))
 
 
-def test_reimportar_el_excel_conserva_lo_de_quien_sigue_y_borra_lo_de_las_bajas(contexto):
+def test_reimportar_el_excel_conserva_lo_de_quien_sigue_y_de_las_bajas_solo_sus_partes(contexto):
     sigue, baja = contexto.alumnos[0], contexto.alumnos[1]
     for a in (sigue, baja):
-        contexto.seguimiento.registrar(a.id, salida())
+        contexto.seguimiento.registrar(a.id, salida(dia=date.today()))
         contexto.seguimiento.poner_recurrencia(a.id, Recurrencia({1: "10:00"}))
         contexto.poner_patria_potestad(a, a.tutores[0].clave)
+        contexto.corregir_correo(a, None, f"nuevo{a.id}@ejemplo.es")
+        contexto.poner_autorizacion(a, True)
     contexto.nuevo_padron([a for a in contexto.alumnos if a.id != baja.id], "nuevo.xlsx")
-    assert sigue.id in contexto.seguimiento.patria_potestad and baja.id not in contexto.seguimiento.patria_potestad
-    assert len(contexto.seguimiento.salidas(sigue.id)) == 1 and sigue.id in contexto.seguimiento.recurrentes
-    assert contexto.seguimiento.salidas(baja.id) == [] and baja.id not in contexto.seguimiento.recurrentes
+    seg = contexto.seguimiento
+    assert sigue.id in seg.patria_potestad and baja.id not in seg.patria_potestad
+    assert len(seg.salidas(sigue.id)) == 1 and sigue.id in seg.recurrentes
+    assert len(seg.salidas(baja.id)) == 1, "el parte de la baja sigue en el registro este curso"
+    assert baja.id not in seg.recurrentes and baja.id not in seg.correcciones and not seg.autorizado(baja.id)
+
+
+def test_al_dar_de_baja_se_sellan_el_nombre_y_el_grupo_de_sus_partes(contexto):
+    baja = contexto.alumnos[1]
+    antiguo = contexto.seguimiento.registrar(baja.id, salida(dia=date.today()))  # emitido sin sellar
+    sellado = contexto.seguimiento.registrar(baja.id, salida("13:00", dia=date.today(), nombre="OTRO, NOMBRE",
+                                                             clase="1º ESO A"))
+    contexto.nuevo_padron([a for a in contexto.alumnos if a.id != baja.id], "nuevo.xlsx")
+    assert (antiguo.nombre, antiguo.clase) == (baja.nombre_listado, baja.clase)
+    assert (sellado.nombre, sellado.clase) == ("OTRO, NOMBRE", "1º ESO A"), "lo ya guardado no se pisa"
+    from partes_salida.contexto import Contexto
+
+    reabierto = Contexto(contexto.carpeta).seguimiento.salidas(baja.id)
+    assert {(s.nombre, s.clase) for s in reabierto} == {(baja.nombre_listado, baja.clase), ("OTRO, NOMBRE", "1º ESO A")}
+
+
+@pytest.mark.parametrize(("hoy", "quedan"), [(date(2027, 8, 31), 1), (date(2027, 9, 1), 0)])
+def test_los_partes_de_una_baja_duran_hasta_el_fin_de_curso_de_su_salida(seguimiento, hoy, quedan):
+    seguimiento.registrar("baja", salida(dia=LUNES))  # curso 2026-2027
+    seguimiento.poner_recurrencia("baja", Recurrencia({0: "12:30"}))
+    seguimiento.poner_autorizacion("baja", True, hoy=LUNES)
+    seguimiento.poner_correccion("baja", "madre", "a@ejemplo.es", "b@ejemplo.es")
+    seguimiento.poner_patria_potestad("baja", "madre")
+    seguimiento.conservar_solo(["otro"], hoy=hoy)
+    assert len(seguimiento.salidas("baja")) == quedan
+    assert not (seguimiento.recurrentes or seguimiento.autorizados or seguimiento.correcciones
+                or seguimiento.patria_potestad), "lo demás de la baja se borra al momento"
+
+
+@pytest.mark.parametrize(("hoy", "quedan"), [(date(2027, 8, 31), 1), (date(2027, 9, 1), 0)])
+def test_caducar_bajas_borra_solo_los_partes_vencidos_de_quien_no_esta(datos, seguimiento, hoy, quedan):
+    seguimiento.registrar("baja", salida(dia=LUNES))
+    seguimiento.registrar("sigue", salida(dia=date(2024, 10, 14)))  # curso pasado de quien sigue: se queda
+    assert seguimiento.caducar_bajas(["sigue"], hoy=hoy) == 1 - quedan
+    assert len(seguimiento.salidas("baja")) == quedan and len(seguimiento.salidas("sigue")) == 1
+    assert len(Seguimiento(Almacen(datos, Cifrador.del_llavero())).salidas("baja")) == quedan, "guardado"
+
+
+def test_al_abrir_la_app_caducan_los_partes_vencidos_de_las_bajas(contexto, datos):
+    from partes_salida.contexto import Contexto
+
+    sigue = contexto.alumnos[0]
+    contexto.seguimiento.registrar("baja-vieja", salida(dia=date(2024, 10, 14)))
+    contexto.seguimiento.registrar("baja-reciente", salida(dia=date.today()))
+    contexto.seguimiento.registrar(sigue.id, salida(dia=date(2024, 10, 14)))
+    seg = Contexto(datos).seguimiento
+    assert seg.salidas("baja-vieja") == [] and "baja-vieja" not in seg.historial
+    assert len(seg.salidas("baja-reciente")) == 1 and len(seg.salidas(sigue.id)) == 1
+    assert "baja-vieja" not in Seguimiento(Almacen(datos, Cifrador.del_llavero())).historial, "guardado"
+
+
+def test_caducar_bajas_no_guarda_si_no_cambia_nada(seguimiento, monkeypatch):
+    seguimiento.registrar("baja", salida(dia=LUNES))
+    guardados = []
+    monkeypatch.setattr(seguimiento, "_guardar", lambda: guardados.append(1))
+    assert seguimiento.caducar_bajas(["otro"], hoy=date(2027, 8, 31)) == 0 and not guardados
+
+
+def test_sin_padron_caducar_bajas_no_borra_nada(seguimiento):
+    seguimiento.registrar("1", salida(dia=date(2024, 10, 14)))  # curso pasado
+    assert seguimiento.caducar_bajas([], hoy=date(2027, 9, 1)) == 0
+    assert len(seguimiento.salidas("1")) == 1
+
+
+def test_vaciar_el_historial_tambien_borra_el_de_las_bajas(contexto):
+    baja = contexto.alumnos[1]
+    contexto.seguimiento.registrar(baja.id, salida(dia=date.today()))
+    contexto.nuevo_padron([a for a in contexto.alumnos if a.id != baja.id], "nuevo.xlsx")
+    assert contexto.seguimiento.vaciar_historial(baja.id) == 1
+    contexto.seguimiento.registrar(baja.id, salida(dia=date.today()))
+    assert contexto.seguimiento.vaciar_historial() == 1 and not contexto.seguimiento.historial
+    contexto.seguimiento.registrar(baja.id, salida(dia=date.today()))
+    contexto.borrar_datos()
+    assert contexto.seguimiento.total_salidas == 0
 
 
 def test_importar_fotos_no_toca_el_historial(contexto, zip_fotos):

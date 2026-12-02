@@ -2,9 +2,12 @@
 corregidos de cada alumno, cifrados en el equipo.
 
 Vive en `seguimiento.bin` (AES-GCM, como el padrón). Todo cuelga de un alumno del
-padrón y desaparece con él: al reimportar el Excel se borra lo de quien ya no
-está y se conserva lo de quien sigue; «Vaciar todos los datos del alumnado» lo
-borra todo. Importar fotos o ajustes no lo toca.
+padrón: al reimportar el Excel se conserva lo de quien sigue y, de quien ya no
+está, solo sus partes, con su nombre y su grupo sellados, para el registro de
+partes hasta el fin de curso (31 de agosto) de cada salida; lo demás de la baja
+se borra al momento y sus partes caducados, al reimportar o al abrir la app.
+«Vaciar todos los datos del alumnado» lo borra todo. Importar fotos o ajustes no
+lo toca.
 """
 
 from __future__ import annotations
@@ -43,10 +46,15 @@ class Salida:
     mensajes: list[str] = field(default_factory=list)
     rebotes: list[str] = field(default_factory=list)  # direcciones que han devuelto el correo
     compania: str = "-"  # ESO y Grado Básico: SO, SA, AO, AA (`modelo.codigo_compania`); «-», no aplica
+    # Quién era y en qué grupo estaba al emitirlo (`Alumno.nombre_listado` y `Alumno.clase`), para el
+    # registro de partes (`registro.py`). Vacíos en lo emitido antes de guardarlos: se toman del padrón.
+    nombre: str = ""
+    clase: str = ""
 
     @classmethod
     def nueva(cls, salida: datetime, entrega: str, avisados: list[str], recurrente: bool = False,
-              equipo: str = "", expedido: datetime | None = None, compania: str = "-") -> Salida:
+              equipo: str = "", expedido: datetime | None = None, compania: str = "-",
+              nombre: str = "", clase: str = "") -> Salida:
         return cls(
             expedido=_minuto(expedido or datetime.now()),
             salida=_minuto(salida),
@@ -56,6 +64,8 @@ class Salida:
             correo="enviando" if avisados else "",
             equipo=equipo,
             compania=compania,
+            nombre=nombre,
+            clase=clase,
         )
 
     @property
@@ -273,20 +283,50 @@ class Seguimiento:
             self._guardar()
 
     # Vida del alumno
-    def conservar_solo(self, ids_vigentes) -> int:
-        """Tras un Excel nuevo: fuera lo de quien ya no está. Devuelve de cuántos alumnos."""
+    def conservar_solo(self, ids_vigentes, salientes: dict[str, Alumno] | None = None,
+                       hoy: date | None = None) -> int:
+        """Tras un Excel nuevo: de quien ya no está se borra todo menos sus partes, que siguen en el
+        registro hasta el fin de curso de su salida. `salientes` (el padrón que se va) sella en ellos
+        el nombre y el grupo que les falten. Devuelve de cuántos alumnos que ya no están."""
         vigentes = set(ids_vigentes)
+        salientes = salientes or {}
+        hoy = hoy or date.today()
         fuera = (set(self.historial) | set(self.recurrentes) | set(self.patria_potestad) | set(self.autorizados)
                  | set(self.correcciones)) - vigentes
         for i in fuera:
             self.correcciones.pop(i, None)
-            self.historial.pop(i, None)
             self.recurrentes.pop(i, None)
             self.patria_potestad.pop(i, None)
             self.autorizados.pop(i, None)
+            a = salientes.get(i)
+            if a is not None:
+                for s in self.historial.get(i, []):
+                    s.nombre = s.nombre or a.nombre_listado
+                    s.clase = s.clase or a.clase
+            quedan = [s for s in self.historial.pop(i, []) if _vigente(s, hoy)]
+            if quedan:
+                self.historial[i] = quedan
         if fuera:
             self._guardar()
         return len(fuera)
+
+    def caducar_bajas(self, ids_vigentes, hoy: date | None = None) -> int:
+        """Al abrir la app: fuera los partes de quien ya no está cuyo fin de curso ya pasó. Devuelve cuántos."""
+        vigentes = set(ids_vigentes)
+        if not vigentes:  # sin padrón no se distingue quién es baja: no se toca nada
+            return 0
+        hoy = hoy or date.today()
+        n = 0
+        for i in [i for i in self.historial if i not in vigentes]:
+            quedan = [s for s in self.historial[i] if _vigente(s, hoy)]
+            n += len(self.historial[i]) - len(quedan)
+            if quedan:
+                self.historial[i] = quedan
+            else:
+                del self.historial[i]
+        if n:
+            self._guardar()
+        return n
 
     def olvidar_todo(self) -> None:
         self.historial.clear()
@@ -299,6 +339,11 @@ class Seguimiento:
 def fin_de_curso(dia: date) -> date:
     """El 31 de agosto que cierra el curso de ese día (el curso empieza el 1 de septiembre)."""
     return date(dia.year + (1 if dia.month >= 9 else 0), 8, 31)
+
+
+def _vigente(salida: Salida, hoy: date) -> bool:
+    """El parte de una baja sigue en el registro hasta el fin de curso del día de su salida."""
+    return hoy <= fin_de_curso(salida.momento_salida.date())
 
 
 def autorizacion_vigente(alta: str, hoy: date | None = None) -> bool:
